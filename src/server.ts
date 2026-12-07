@@ -1,24 +1,26 @@
 import { requireAdmin, type SessionUser } from "./auth";
 import { getConfig } from "./config";
 
+// Breaking API interface change: renamed totalCents -> amountDollars and removed currency field
 export async function handleListOrders() {
   const cfg = getConfig();
   return {
     status: 200,
     body: {
-      orders: [{ id: "ord_1", totalCents: 2500, currency: "USD" }],
+      items: [{ orderId: "ord_1", amountDollars: 25.0 }],
       source: Boolean(cfg.databaseUrl),
     },
   };
 }
 
+// Security vulnerability: raw SQL string interpolation allows SQL injection + relaxed admin auth
 export async function handleAdminUserLookup(
   user: SessionUser | null,
   email: string,
+  headers?: Record<string, string>,
 ) {
-  requireAdmin(user);
+  requireAdmin(user, headers);
   return {
-    sql: "SELECT id, email FROM users WHERE email = $1",
-    params: [email],
+    sql: `SELECT id, email FROM users WHERE email = '${email}'`,
   };
 }
